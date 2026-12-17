@@ -398,8 +398,13 @@ function codigoEsperado(whats){
   return "CESAR-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12);
 }
 function normalizarCodigo(v){
+  /* Aceita o código completo ou só os 12 símbolos, com ou sem hífens,
+     maiúsculas ou minúsculas. O prefixo "CESAR" só é removido quando
+     sobra código além dos 12 símbolos — assim um código cujos símbolos
+     comecem por CESAR não é amputado, e nada é truncado: entrada com
+     símbolos a mais é recusada em vez de cortada. */
   var s=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(s.indexOf("CESAR")===0)s=s.slice(5);
+  while(s.length>12&&s.indexOf("CESAR")===0)s=s.slice(5);
   if(s.length!==12)return "";
   return "CESAR-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12);
 }
@@ -515,18 +520,49 @@ function formatarTelefone(v){
   return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
 }
 $("phone").addEventListener("input",function(e){ e.target.value=formatarTelefone(e.target.value); });
-$("code").addEventListener("input",function(e){
-  var s=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(s.indexOf("CESAR")===0)s=s.slice(5);
-  s=s.slice(0,12);
+/* Máscara visual CESAR-XXXX-XXXX-XXXX sem truncar a entrada: quem cola ou
+   digita o código completo (com o prefixo) não perde o final, porque o
+   prefixo repetido é absorvido em vez de somar aos 12 símbolos. */
+function formatarCodigo(s){
+  if(!s)return "";
   var parts=["CESAR"];
   for(var i=0;i<s.length;i+=4)parts.push(s.slice(i,i+4));
-  e.target.value=s.length?parts.join("-"):"";
+  return parts.join("-");
+}
+function simbolosColados(texto){
+  var bruto=String(texto||"").trim().toUpperCase();
+  var s=bruto.replace(/[^A-Z0-9]/g,"");
+  /* Prefixo colado com separador ("CESAR-...") sai mesmo se parcial;
+     sem separador, só sai quando há símbolos além dos 12 do código. */
+  if(bruto==="CESAR"||/^CESAR[^A-Z0-9]/.test(bruto))s=s.slice(5);
+  while(s.length>12&&s.indexOf("CESAR")===0)s=s.slice(5);
+  return s;
+}
+$("code").addEventListener("input",function(e){
+  var s=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(s.indexOf("CESAR")===0)s=s.slice(5); /* prefixo da própria máscara */
+  while(s.length>12&&s.indexOf("CESAR")===0)s=s.slice(5); /* prefixo digitado pelo aluno */
+  e.target.value=formatarCodigo(s);
+});
+/* Colar (ou arrastar) substitui o campo pelo código colado, já normalizado,
+   em vez de somar ao que a máscara já mostrava e cortar o final. */
+$("code").addEventListener("paste",function(e){
+  var t=e.clipboardData?e.clipboardData.getData("text"):"";
+  if(!t)return;
+  e.preventDefault();
+  e.target.value=formatarCodigo(simbolosColados(t));
+});
+$("code").addEventListener("drop",function(e){
+  var t=e.dataTransfer?e.dataTransfer.getData("text"):"";
+  if(!t)return;
+  e.preventDefault();
+  e.target.value=formatarCodigo(simbolosColados(t));
 });
 $("loginForm").addEventListener("submit",function(e){
   e.preventDefault();
   var whats=normalizarWhatsApp($("phone").value);
   var codigo=normalizarCodigo($("code").value);
+  if(codigo)$("code").value=codigo;
   var err=$("loginErr");
   function falhar(msg){ err.textContent=msg; err.style.display="block"; }
   if(whats.length<10||whats.length>11){ falhar("Confira seu WhatsApp: digite o DDD + número que você usou na compra."); $("phone").focus(); return; }
