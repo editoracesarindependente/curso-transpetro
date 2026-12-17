@@ -210,6 +210,9 @@ p.sec-sub{color:var(--mut);margin:0 0 20px;max-width:760px}
 .fase ul{margin:6px 0;padding-left:20px;color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:44px 20px}
 .foot-note{color:var(--dim);font-size:14px;text-align:center;margin-top:34px}
+.wa-link{background:none;border:0;padding:0;color:var(--cyan);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.wa-link:hover{filter:brightness(1.15)}
+.wa-link:focus-visible,.btn-wa:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 
 .nav button.destaque{background:var(--gold);border-color:var(--gold);color:#2b1d00;font-weight:900}
 .nav button.destaque.on{background:var(--green);border-color:var(--green);color:#03240f}
@@ -272,7 +275,7 @@ p.sec-sub{color:var(--mut);margin:0 0 20px;max-width:760px}
       <p class="sub">Digite seu WhatsApp e o código de acesso que você recebeu após o pagamento.</p>
       <form id="loginForm" autocomplete="off">
         <label class="f" for="phone">Seu WhatsApp (com DDD)</label>
-        <input class="f" id="phone" inputmode="tel" autocomplete="tel" placeholder="(98) 99999-9999">
+        <input class="f" id="phone" inputmode="tel" autocomplete="tel" placeholder="(DDD) 99999-9999">
         <label class="f" for="code">Código de acesso</label>
         <input class="f code" id="code" autocapitalize="characters" spellcheck="false" placeholder="CESAR-XXXX-XXXX-XXXX">
         <p class="err" id="loginErr" role="alert"></p>
@@ -284,7 +287,7 @@ p.sec-sub{color:var(--mut);margin:0 0 20px;max-width:760px}
       <div class="price">
         <b>R$ 197</b>
         <p>no Pix ou no Pix parcelado — as duas trilhas incluídas</p>
-        <a class="btn btn-wa" href="https://wa.me/5598985549265?text=Ol%C3%A1%2C%20Prof.%20Cesar!%20Quero%20entrar%20no%20Curso%20Transpetro%20Terra%20e%20Mar%20(R%24%20197).%20Pode%20me%20passar%20o%20Pix%3F" target="_blank" rel="noopener">💬 Comprar pelo WhatsApp (98) 98554-9265</a>
+        <button type="button" class="btn btn-wa" data-wa="comprar">💬 Comprar pelo WhatsApp</button>
         <p class="note">Pagou, enviou o comprovante, recebeu o código de acesso.</p>
       </div>
     </section>
@@ -400,6 +403,34 @@ function normalizarCodigo(v){
   if(s.length!==12)return "";
   return "CESAR-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12);
 }
+
+/* Contato do professor: o numero nunca aparece na pagina nem como texto
+   legivel no codigo. Ele fica codificado e o link so e montado no clique
+   dos botoes [data-wa], sem href exposto no HTML. */
+(function(){
+  var _p=[15,105,19,84,14,106,20,85,3,103,24,88,15];
+  var _k=[58,95,33,109];
+  function destino(tipo){
+    var rev="";
+    for(var i=0;i<_p.length;i++)rev+=String.fromCharCode(_p[i]^_k[i%_k.length]);
+    var n=rev.split("").reverse().join("");
+    var base="https://"+["w","a"].join("")+"."+["m","e"].join("")+"/"+n;
+    if(tipo==="comprar")return base+"?text="+encodeURIComponent("Olá, Prof. Cesar! Quero entrar no Curso Transpetro Terra e Mar (R$ 197). Pode me passar o Pix?");
+    return base+"?text="+encodeURIComponent("Olá, Prof. Cesar! Preciso de ajuda com o Curso Transpetro Terra e Mar.");
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-wa]"):null;
+    if(!b)return;
+    e.preventDefault();
+    var a=document.createElement("a");
+    a.href=destino(b.getAttribute("data-wa"));
+    a.target="_blank";
+    a.rel="noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+})();
 </script>
 <script>
 "use strict";
@@ -501,7 +532,7 @@ $("loginForm").addEventListener("submit",function(e){
   if(whats.length<10||whats.length>11){ falhar("Confira seu WhatsApp: digite o DDD + número que você usou na compra."); $("phone").focus(); return; }
   if(!codigo){ falhar("Digite o código completo no formato CESAR-XXXX-XXXX-XXXX."); $("code").focus(); return; }
   if(codigo!==codigoEsperado(whats)){
-    falhar("Código não confere com esse WhatsApp. Confira os dois — o código é pessoal, ligado ao número que você informou na compra. Se persistir, chame o Prof. Cesar no WhatsApp (98) 98554-9265.");
+    falhar("Código não confere com esse WhatsApp. Confira os dois — o código é pessoal, ligado ao número que você informou na compra. Se persistir, chame o Prof. Cesar pelo botão de WhatsApp nesta página.");
     return;
   }
   err.style.display="none";
@@ -604,7 +635,7 @@ function viewInicio(){
     });
     h+='</div>';
   }
-  h+='<p class="foot-note">Dúvida no conteúdo ou no acesso? Chame o Prof. Cesar no <a href="https://wa.me/5598985549265" target="_blank" rel="noopener">WhatsApp (98) 98554-9265</a>.</p>';
+  h+='<p class="foot-note">Dúvida no conteúdo ou no acesso? <button type="button" class="wa-link" data-wa="duvida">Chame o Prof. Cesar no WhatsApp</button>.</p>';
   return h;
 }
 
